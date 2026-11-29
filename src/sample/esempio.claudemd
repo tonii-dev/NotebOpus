@@ -1,0 +1,309 @@
+---
+claudemd: 1
+title: Reti Neurali
+subtitle: Dalle basi alla backpropagation
+author: Claude
+course: Intelligenza Artificiale
+date: 2026-11-29
+tags: [machine learning, deep learning, esempio]
+color: indigo
+icon: 🧠
+language: it
+pageBreak: h2
+---
+
+# Come leggere questo libro
+
+Questo è un **libro di esempio** in formato `.claudemd`: è Markdown normale, più alcuni blocchi speciali che solo NotebOpus sa interpretare. Ogni pagina che sfogli mostra una o più funzionalità del formato.
+
+:::tip[Prova subito]
+Seleziona una frase qualsiasi con il mouse (o tieni premuto sul telefono): comparirà la barra per **evidenziare**, **sottolineare** o **aggiungere una nota**. Le tue evidenziazioni restano salvate anche se il file viene modificato.
+:::
+
+::::columns
+:::col[Navigare]
+- :kbd[←] / :kbd[→] cambiano pagina
+- :kbd[Ctrl] + :kbd[K] apre la ricerca
+- l'indice a sinistra mostra capitoli e pagine
+:::
+:::col[Studiare]
+- i **quiz** si correggono da soli
+- le **flashcard** si girano con un tocco
+- la modalità **Ripasso** le raccoglie tutte
+:::
+::::
+
+::progress[Avanzamento del corso]{value=15}
+
+## Cosa trovi dentro
+
+:::keypoints
+- **Il neurone artificiale**: somma pesata, bias e funzione di attivazione.
+- **Le reti multistrato**: come si combinano i neuroni in livelli.
+- **L'addestramento**: funzione di perdita, discesa del gradiente, backpropagation.
+- **Ripasso finale**: flashcard e quiz per fissare i concetti.
+:::
+
+Le parole con la sottolineatura puntinata sono termini del glossario: passaci sopra, per esempio su :term[perceptron]{def="Il modello di neurone artificiale più semplice, proposto da Frank Rosenblatt nel 1958."}.
+
+I riferimenti alle slide originali appaiono così :slide[3], così puoi sempre ritrovare la fonte.
+
+# Il neurone artificiale
+
+Un neurone artificiale è una funzione matematica ispirata, molto alla lontana, al neurone biologico :slide[5]. Riceve degli **input**, li pesa, li somma e decide quanto "attivarsi".
+
+:::definition[Neurone artificiale]
+Dato un vettore di input $\mathbf{x} \in \mathbb{R}^n$, un vettore di pesi $\mathbf{w}$ e un bias $b$, l'uscita del neurone è
+
+$$
+y = \sigma\!\left(\sum_{i=1}^{n} w_i x_i + b\right) = \sigma(\mathbf{w}^\top \mathbf{x} + b)
+$$
+
+dove $\sigma$ è la **funzione di attivazione**.
+:::
+
+==Il bias sposta la soglia di attivazione==: senza di esso, la retta (o l'iperpiano) di separazione passerebbe sempre per l'origine.
+
+:::mnemonic
+**P**esa, **S**omma, **A**ttiva → "**PSA**": i tre passi di ogni neurone.
+:::
+
+## Un po' di storia
+
+:::timeline[Le tappe principali]
+- **1943** McCulloch e Pitts propongono il primo modello matematico di neurone.
+- **1958** Rosenblatt presenta il :term[perceptron]{def="Classificatore lineare binario con regola di apprendimento iterativa."}.
+- **1969** Minsky e Papert mostrano che il perceptron non può risolvere lo XOR: inizia il primo "inverno dell'IA".
+- **1986** Rumelhart, Hinton e Williams rendono popolare la **backpropagation**.
+- **2012** AlexNet vince ImageNet: nasce il deep learning moderno.
+:::
+
+:::deepdive[Perché lo XOR è così importante?]{collapsed}
+Lo XOR non è **linearmente separabile**: nessuna retta divide i punti $(0,1),(1,0)$ da $(0,0),(1,1)$. Serve almeno uno strato nascosto, cioè una rete **multistrato**. Questa scoperta ha spinto la ricerca verso architetture più profonde.
+
+| $x_1$ | $x_2$ | XOR |
+|:---:|:---:|:---:|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+:::
+
+## Funzioni di attivazione
+
+La funzione di attivazione introduce **non linearità**: senza, una rete di qualsiasi profondità equivarrebbe a un'unica trasformazione lineare.
+
+::::tabs
+:::tab[Sigmoide]
+$$\sigma(z) = \frac{1}{1 + e^{-z}}$$
+
+Uscita in $(0, 1)$: comoda per le probabilità. Problema: **saturazione** e gradienti che svaniscono.
+:::
+:::tab[Tanh]
+$$\tanh(z) = \frac{e^{z} - e^{-z}}{e^{z} + e^{-z}}$$
+
+Uscita in $(-1, 1)$, centrata in zero. Satura comunque agli estremi.
+:::
+:::tab[ReLU]
+$$\text{ReLU}(z) = \max(0, z)$$
+
+Semplicissima e veloce: è lo standard negli strati nascosti. Rischio: neuroni "morti" che restano sempre a zero.
+:::
+::::
+
+:::warning[Attenzione ai gradienti]
+Con sigmoide e tanh, per $|z|$ grande la derivata è quasi $0$: in una rete profonda i gradienti si moltiplicano e ==red:svaniscono== negli strati iniziali (*vanishing gradient*).
+:::
+
+:::exam
+Domanda frequente: *"Perché si usa la ReLU invece della sigmoide negli strati nascosti?"* Rispondi citando **vanishing gradient**, **costo computazionale** e **sparsità** delle attivazioni.
+:::
+
+# Reti multistrato
+
+Mettendo più neuroni in fila otteniamo uno **strato**; impilando più strati otteniamo un *multilayer perceptron* (MLP) :slide[12].
+
+```mermaid
+flowchart LR
+  x1((x₁)) --> h1((h₁))
+  x1 --> h2((h₂))
+  x2((x₂)) --> h1
+  x2 --> h2
+  x3((x₃)) --> h1
+  x3 --> h2
+  h1 --> y((ŷ))
+  h2 --> y
+```
+
+::::columns
+:::col[Strato di input]
+Riceve i dati grezzi. Non fa calcoli.
+:::
+:::col[Strati nascosti]
+Imparano rappresentazioni intermedie sempre più astratte.
+:::
+:::col[Strato di output]
+Produce la previsione finale.
+:::
+::::
+
+:::theorem[Approssimazione universale]
+Una rete con **un solo strato nascosto** e un numero sufficiente di neuroni può approssimare con precisione arbitraria qualsiasi funzione continua su un dominio compatto.
+:::
+
+:::mistake
+"Allora basta sempre uno strato!" — **No.** Il teorema dice che la rete *esiste*, non che sia facile trovarla né che sia piccola. Le reti profonde ottengono gli stessi risultati con molti meno parametri.
+:::
+
++++
+
+### In codice
+
+Ecco il passo *forward* di un MLP con un solo strato nascosto, in Python con NumPy:
+
+```python
+import numpy as np
+
+def relu(z):
+    return np.maximum(0, z)
+
+def forward(x, W1, b1, W2, b2):
+    h = relu(W1 @ x + b1)      # strato nascosto
+    y_hat = W2 @ h + b2        # strato di output
+    return y_hat
+```
+
+:::details[Versione con PyTorch]
+```python
+import torch.nn as nn
+
+model = nn.Sequential(
+    nn.Linear(3, 2),
+    nn.ReLU(),
+    nn.Linear(2, 1),
+)
+```
+:::
+
+# Addestrare una rete
+
+Addestrare significa trovare i pesi che **minimizzano l'errore** sui dati di training.
+
+:::formula[Errore quadratico medio (MSE)]
+$$
+\mathcal{L}(\theta) = \frac{1}{N} \sum_{i=1}^{N} \left( y_i - \hat{y}_i \right)^2
+$$
+:::
+
+## La discesa del gradiente
+
+:::steps[L'algoritmo]
+1. **Inizializza** i pesi in modo casuale (piccoli valori).
+2. **Forward pass**: calcola le previsioni $\hat{y}$ per un mini-batch.
+3. **Calcola la perdita** $\mathcal{L}$.
+4. **Backward pass**: calcola il gradiente $\nabla_\theta \mathcal{L}$ con la backpropagation.
+5. **Aggiorna** i pesi: $\theta \leftarrow \theta - \eta \, \nabla_\theta \mathcal{L}$.
+6. Ripeti fino a convergenza.
+:::
+
+Il parametro $\eta$ è il :term[learning rate]{def="Tasso di apprendimento: quanto grande è ogni passo nella direzione opposta al gradiente."} :badge[iperparametro]{c=amber}.
+
+:::example[Effetto del learning rate]
+- $\eta$ **troppo piccolo** → convergenza lentissima.
+- $\eta$ **troppo grande** → la perdita oscilla o esplode.
+- $\eta$ **giusto** → la perdita scende in modo regolare.
+:::
+
+## La backpropagation
+
+La backpropagation non è altro che la **regola della catena** applicata in modo efficiente, dall'output verso l'input.
+
+$$
+\frac{\partial \mathcal{L}}{\partial w_{ij}} = \frac{\partial \mathcal{L}}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial h_j} \cdot \frac{\partial h_j}{\partial w_{ij}}
+$$
+
+:::proof[Intuizione]
+Ogni nodo conosce solo la derivata locale della propria operazione. Moltiplicando le derivate locali lungo il percorso all'indietro si ottiene il gradiente globale, riutilizzando i calcoli intermedi già fatti nel forward pass.
+:::
+
+:::important
+Il costo della backpropagation è dello **stesso ordine** di un forward pass: è questo che rende possibile addestrare reti con miliardi di parametri.
+:::
+
+::youtube{id=aircAruvnKk}
+
+# Ripasso
+
+:::summary
+- Un neurone calcola $\sigma(\mathbf{w}^\top\mathbf{x} + b)$.
+- Le attivazioni non lineari rendono le reti più espressive dei modelli lineari.
+- Si addestra minimizzando una perdita con la discesa del gradiente.
+- La backpropagation calcola i gradienti con la regola della catena.
+:::
+
+## Flashcard
+
+::::deck[Concetti chiave]
+:::flashcard[A cosa serve il bias?]
+Sposta la soglia di attivazione: permette all'iperpiano di separazione di **non passare per l'origine**.
+:::
+
+:::flashcard[Cos'è il vanishing gradient?]
+In reti profonde con attivazioni saturanti i gradienti diventano **quasi zero** negli strati iniziali, che quindi smettono di imparare.
+:::
+
+:::flashcard
+Formula dell'aggiornamento dei pesi
+
+---
+
+$$\theta \leftarrow \theta - \eta \,\nabla_\theta \mathcal{L}$$
+:::
+
+:::flashcard[Perché lo XOR richiede uno strato nascosto?]
+Perché non è **linearmente separabile**.
+:::
+::::
+
+## Mettiti alla prova
+
+:::quiz[Quale funzione di attivazione è lo standard negli strati nascosti delle reti moderne?]
+- [ ] Sigmoide
+- [ ] Gradino di Heaviside
+- [x] ReLU
+- [ ] Identità
+
+La **ReLU** è veloce da calcolare e non satura per valori positivi, riducendo il problema del vanishing gradient.
+:::
+
+:::quiz[Quali affermazioni sulla backpropagation sono vere?]
+- [x] Applica la regola della catena
+- [x] Procede dall'output verso l'input
+- [ ] Richiede di calcolare le derivate numericamente
+- [ ] Ha un costo esponenziale nel numero di strati
+
+Si basa su derivate **analitiche locali** e il suo costo è proporzionale a quello del forward pass.
+:::
+
+:::quiz
+Se il learning rate è troppo alto, cosa succede tipicamente?
+
+- [ ] La rete converge più lentamente
+- [x] La perdita oscilla o diverge
+- [ ] I pesi restano uguali
+:::
+
+## Checklist di studio
+
+- [x] Ho capito il modello del neurone
+- [x] So disegnare un MLP
+- [ ] So derivare la backpropagation a mano
+- [ ] Ho rifatto tutti i quiz
+
+::divider
+
+> "Ciò che non so creare, non lo capisco." — Richard Feynman
+
+Vuoi ripassare la teoria? Torna a :ref[Funzioni di attivazione] oppure a :ref[La backpropagation].[^1]
+
+[^1]: I riferimenti `:ref[…]` portano direttamente alla pagina con quel titolo.
