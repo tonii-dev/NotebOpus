@@ -57,9 +57,13 @@ const pwa = VitePWA({
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), ...(mode === 'single' ? [viteSingleFile()] : [pwa])],
   base: './',
-  resolve: mode === 'single'
-    ? { alias: { 'virtual:pwa-register': fileURLToPath(new URL('./src/lib/pwa-stub.js', import.meta.url)) } }
-    : {},
+  resolve: {
+    alias: [
+      // bundle UMD di Paged.js, iniettato nell'anteprima di stampa
+      { find: /^pagedjs-umd/, replacement: fileURLToPath(new URL('./node_modules/pagedjs/dist/paged.min.js', import.meta.url)) },
+      ...(mode === 'single' ? [{ find: 'virtual:pwa-register', replacement: fileURLToPath(new URL('./src/lib/pwa-stub.js', import.meta.url)) }] : []),
+    ],
+  },
   build: {
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     chunkSizeWarningLimit: 4000,

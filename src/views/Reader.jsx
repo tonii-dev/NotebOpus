@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { ArrowLeft, ChevronLeft, ChevronRight, PanelLeft, Highlighter, Bookmark, Type, Pencil, Search, Brain, PartyPopper, X, Maximize2, Minimize2 } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, PanelLeft, Highlighter, Bookmark, Type, Pencil, Search, Brain, PartyPopper, X, Maximize2, Minimize2, FileDown } from 'lucide-react'
 import { useStore, getBook } from '../store'
 import { useApp } from '../App'
 import { Menu, BookCover } from '../components/ui'
@@ -224,6 +224,7 @@ export default function Reader() {
             </button>
             <button className="icon-btn" data-active={panel === 'hl'} onClick={() => setPanel(panel === 'hl' ? null : 'hl')} title="Evidenziazioni (H)"><Highlighter size={18} /></button>
             <Menu trigger={<button className="icon-btn" title="Aspetto"><Type size={18} /></button>}><div onClick={(e) => e.stopPropagation()}><DisplaySettings /></div></Menu>
+            <button className="icon-btn" onClick={() => S.go({ view: 'print', notebookId: notebook.id, docId: route.docId, from: { view: 'reader', notebookId: notebook.id, docId: route.docId, page: current } })} title="Esporta in PDF"><FileDown size={17} /></button>
             <button className="icon-btn hidden sm:inline-flex" onClick={() => setFocusMode(true)} title="Modalità concentrazione (F)"><Maximize2 size={17} /></button>
             <button className="icon-btn hidden sm:inline-flex" onClick={() => S.go({ view: 'editor', notebookId: notebook.id, docId: route.docId, page: current })} title="Modifica sorgente"><Pencil size={17} /></button>
           </div>

@@ -26,6 +26,10 @@ Quando pubblichi una versione nuova, l'app mostra "Nuova versione disponibile" c
 
 > I dati restano sul dispositivo. Al primo import l'app chiede al browser di non cancellarli mai, ma ogni dispositivo ha i suoi notebook. Per passarli da uno all'altro usa **Esporta backup** e **Importa** dal menu impostazioni.
 
+## Esportare in PDF
+
+Nel lettore premi l'icona **Esporta in PDF**, oppure scegli *Esporta in PDF* dal menu del documento nel notebook. L'app impagina il libro in A4, con copertina, indice con i numeri di pagina, titolo del capitolo in testa a ogni pagina, numeri di pagina, glossario dei termini e, se attive, le soluzioni in fondo. Con gli interruttori scegli se stampare quiz, flashcard e risposte. Poi **Salva PDF** apre la finestra di stampa del browser: come destinazione scegli *Salva come PDF*. Le tue evidenziazioni e note non vengono incluse.
+
 ## Sviluppo
 
 Serve Node.js 20 o successivo.
@@ -48,7 +52,8 @@ src/
   lib/highlights.js       ← evidenziazioni ancorate al testo (CSS Custom Highlight API)
   components/ClaudeMD.jsx ← renderer di una pagina
   components/blocks/      ← callout, quiz, flashcard, schede, colonne, diagrammi…
-  views/                  ← Libreria, Notebook, Lettore, Editor, Ripasso
+  views/                  ← Libreria, Notebook, Lettore, Editor, Ripasso, Esporta PDF
+  print/                  ← stile e impaginazione del PDF (Paged.js)
   sample/esempio.claudemd ← libro di esempio con tutte le funzionalità
   sw.js                   ← service worker: offline e condivisione dal telefono
   lib/pwa.js              ← installazione, aggiornamenti, file aperti dal sistema

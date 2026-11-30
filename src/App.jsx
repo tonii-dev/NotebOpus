@@ -13,6 +13,7 @@ import Reader from './views/Reader'
 
 const Editor = lazy(() => import('./views/Editor'))
 const Review = lazy(() => import('./views/Review'))
+const PrintExport = lazy(() => import('./views/PrintExport'))
 
 const AppCtx = createContext(null)
 export const useApp = () => useContext(AppCtx)
@@ -102,7 +103,7 @@ export default function App() {
     return <div className="h-full grid place-items-center"><div className="size-10 rounded-2xl bg-accent animate-pulse" /></div>
   }
 
-  const View = { library: Library, notebook: Notebook, reader: Reader, editor: Editor, review: Review }[route.view] ?? Library
+  const View = { library: Library, notebook: Notebook, reader: Reader, editor: Editor, review: Review, print: PrintExport }[route.view] ?? Library
   const key = route.view + (route.notebookId || '') + (route.view === 'editor' ? route.docId : '')
 
   return (

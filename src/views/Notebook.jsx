@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { ArrowLeft, BookOpen, Brain, FilePlus2, FileUp, Pencil, Download, ChevronUp, ChevronDown, Trash2, MoreHorizontal, Clock, Highlighter, StickyNote, Play, FileText } from 'lucide-react'
+import { ArrowLeft, BookOpen, Brain, FilePlus2, FileUp, Pencil, Download, ChevronUp, ChevronDown, Trash2, MoreHorizontal, Clock, Highlighter, StickyNote, Play, FileText, FileDown } from 'lucide-react'
 import { useStore, getBook, downloadText } from '../store'
 import { useApp } from '../App'
 import { BookCover, Menu, MenuItem, Modal, timeAgo, coverGradient } from '../components/ui'
@@ -122,6 +122,7 @@ export default function Notebook() {
                     <Menu trigger={<button className="icon-btn"><MoreHorizontal size={18} /></button>}>
                       <MenuItem icon={BookOpen} onClick={() => go({ view: 'reader', notebookId: nb.id, docId: doc.id, page: 0 })}>Leggi dall'inizio</MenuItem>
                       <MenuItem icon={Pencil} onClick={() => go({ view: 'editor', notebookId: nb.id, docId: doc.id })}>Modifica sorgente</MenuItem>
+                      <MenuItem icon={FileDown} onClick={() => go({ view: 'print', notebookId: nb.id, docId: doc.id, from: { view: 'notebook', notebookId: nb.id } })}>Esporta in PDF</MenuItem>
                       <MenuItem icon={Download} onClick={() => downloadText(doc.name.endsWith('.claudemd') ? doc.name : doc.name.replace(/\.\w+$/, '') + '.claudemd', doc.source)}>Scarica .claudemd</MenuItem>
                       {i > 0 && <MenuItem icon={ChevronUp} onClick={() => moveDoc(nb.id, doc.id, -1)}>Sposta su</MenuItem>}
                       {i < items.length - 1 && <MenuItem icon={ChevronDown} onClick={() => moveDoc(nb.id, doc.id, 1)}>Sposta giù</MenuItem>}

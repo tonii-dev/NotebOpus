@@ -10,6 +10,9 @@ const ICONS = { StickyNote, Info, Lightbulb, Star, TriangleAlert, OctagonAlert, 
 
 /** Contesto fornito dal lettore (navigazione tra pagine, callback di studio). */
 export const ReaderCtx = createContext({ goToTitle: null, onQuizAnswer: null })
+/** Presente solo durante l'esportazione in PDF: i blocchi si rendono in versione statica. */
+export const PrintCtx = createContext(null)
+const LETTERS = 'ABCDEFGHIJ'
 
 const real = (children) => Children.toArray(children).filter((c) => !(typeof c === 'string' && !c.trim()))
 const is = (el, Comp) => isValidElement(el) && el.type === Comp
@@ -27,7 +30,8 @@ export function Callout({ node, kind, collapsed, open: openAttr, children, title
   const titleEl = kids.find((k) => is(k, Title))
   const body = kids.filter((k) => !is(k, Title))
   const collapsible = collapsed !== undefined
-  const [open, setOpen] = useState(!collapsible)
+  const P = useContext(PrintCtx)
+  const [open, setOpen] = useState(!collapsible || !!P)
   const tone = rest.color || rest.c || def.tone
   return (
     <div className="callout" data-tone={tone} data-kind={kind} data-open={open}>
@@ -53,7 +57,8 @@ export function Details({ node, children, open }) {
   const kids = real(children)
   const titleEl = kids.find((k) => is(k, Title))
   const body = kids.filter((k) => !is(k, Title))
-  const [isOpen, setOpen] = useState(open !== undefined)
+  const P = useContext(PrintCtx)
+  const [isOpen, setOpen] = useState(open !== undefined || !!P)
   return (
     <div className="cmd-details" data-open={isOpen}>
       <button type="button" className="cmd-details-head" onClick={() => setOpen((o) => !o)}>
@@ -70,6 +75,7 @@ const QuizCtx = createContext(null)
 
 export function Quiz({ node, children, multi }) {
   const { onQuizAnswer } = useContext(ReaderCtx)
+  const P = useContext(PrintCtx)
   const kids = real(children)
   const titleEl = kids.find((k) => is(k, Title))
   const [picked, setPicked] = useState([])
@@ -91,6 +97,29 @@ export function Quiz({ node, children, multi }) {
   const isMulti = multi !== undefined || correctCount > 1
   const explanation = body.find((k) => is(k, Explanation))
   const rest = body.filter((k) => !is(k, Explanation))
+
+  if (P) {
+    const opts = [], correct = []
+    body.forEach((k) => is(k, Options) && real(k.props.children).forEach((o) => {
+      if (!is(o, Option)) return
+      if (o.props.correct === 'yes') correct.push(LETTERS[opts.length])
+      opts.push(o.props.children)
+    }))
+    return (
+      <div className="pq">
+        <div className="pq-head"><span className="pq-num">Quiz</span>{isMulti && <span className="pq-multi">più risposte corrette</span>}</div>
+        {titleEl && <div className="cmd-quiz-q">{titleEl}</div>}
+        {rest.filter((k) => !is(k, Options))}
+        <ol className="pq-opts">
+          {opts.map((c, i) => <li key={i}><span className="pq-letter">{LETTERS[i]}</span><div className="pq-text">{c}</div></li>)}
+        </ol>
+        <div className="pq-answer">
+          <div className="pq-correct">Risposta corretta: <b>{correct.join(', ') || '—'}</b></div>
+          {explanation}
+        </div>
+      </div>
+    )
+  }
 
   const ctx = {
     picked, revealed, isMulti,
@@ -158,9 +187,19 @@ export function Explanation({ node, children }) {
 /* ───────── Flashcard ───────── */
 export function Flashcard({ node, children }) {
   const [flip, setFlip] = useState(false)
+  const P = useContext(PrintCtx)
   const kids = real(children)
   const front = kids.find((k) => is(k, Front))
   const back = kids.find((k) => is(k, Back))
+  if (P) {
+    return (
+      <div className="pf">
+        <span className="pf-num">Flashcard</span>
+        <div className="pf-front">{front}</div>
+        <div className="pf-answer">{back}</div>
+      </div>
+    )
+  }
   return (
     <div className="cmd-flashcard" data-flip={flip} onClick={(e) => { if (!window.getSelection()?.toString()) setFlip((f) => !f) }}
       role="button" tabIndex={0} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setFlip((f) => !f))}>
@@ -181,9 +220,11 @@ export function Flashcard({ node, children }) {
 export function Front({ node, children }) { return <div className="cmd-face-content">{children}</div> }
 export function Back({ node, children }) { return <div className="cmd-face-content">{children}</div> }
 export function Deck({ node, children }) {
+  const P = useContext(PrintCtx)
   const kids = real(children)
   const titleEl = kids.find((k) => is(k, Title))
   const body = kids.filter((k) => !is(k, Title))
+  if (P) return <div className="pdeck">{titleEl && <div className="cmd-block-title">{titleEl}</div>}{body}</div>
   return (
     <div className="cmd-deck">
       <div className="cmd-deck-head"><Layers size={16} /> <span>{titleEl ?? 'Flashcard'}</span><span className="ml-auto text-xs opacity-60">{body.filter((b) => is(b, Flashcard)).length} carte</span></div>
@@ -196,6 +237,19 @@ export function Deck({ node, children }) {
 export function Tabs({ node, children }) {
   const tabs = real(children).filter((k) => is(k, Tab))
   const [i, setI] = useState(0)
+  const P = useContext(PrintCtx)
+  if (P) {
+    return (
+      <div className="ptabs">
+        {tabs.map((t, j) => (
+          <div key={j} className="ptab">
+            <div className="cmd-col-title">{real(t.props.children).find((k) => is(k, Title)) ?? `Scheda ${j + 1}`}</div>
+            {t}
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div className="cmd-tabs">
       <div className="cmd-tabs-bar" role="tablist">
@@ -248,6 +302,8 @@ export function SlideRef({ node, children, n }) {
 }
 export function Term({ node, children, def }) {
   const [open, setOpen] = useState(false)
+  const P = useContext(PrintCtx)
+  if (P) return <span className="cmd-term" data-def={def || ''}>{children}</span>
   return (
     <span className="cmd-term" tabIndex={0} onClick={() => setOpen((o) => !o)} onBlur={() => setOpen(false)} data-open={open}>
       {children}
@@ -257,7 +313,12 @@ export function Term({ node, children, def }) {
 }
 export function Ref({ node, children, to }) {
   const { goToTitle } = useContext(ReaderCtx)
+  const P = useContext(PrintCtx)
   const target = to || (typeof children === 'string' ? children : Children.toArray(children).join(''))
+  if (P) {
+    const idx = P.resolveTitle?.(String(target))
+    return idx >= 0 ? <a className="print-ref" href={`#p-${idx}`}>{children}</a> : <span>{children}</span>
+  }
   return (
     <button type="button" className="cmd-ref" onClick={() => goToTitle?.(String(target))}>
       {children}<ArrowUpRight size={12} />
@@ -267,7 +328,12 @@ export function Ref({ node, children, to }) {
 
 /* ───────── Foglie ───────── */
 export function Youtube({ node, id, start }) {
+  const P = useContext(PrintCtx)
   if (!id) return null
+  if (P) {
+    const url = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start ? `&t=${parseInt(start)}s` : ''}`
+    return <div className="pvideo"><span className="pvideo-icon">▶</span><span>Video: <a href={url}>{url.replace('https://www.', '')}</a></span></div>
+  }
   return (
     <div className="cmd-video">
       <iframe src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}${start ? `?start=${parseInt(start)}` : ''}`}
@@ -319,12 +385,13 @@ let mermaidMod = null
 export function Mermaid({ chart }) {
   const ref = useRef(null)
   const [err, setErr] = useState(null)
+  const P = useContext(PrintCtx)
   useEffect(() => {
     let dead = false
     ;(async () => {
       try {
         mermaidMod ??= (await import('mermaid')).default
-        const dark = document.documentElement.dataset.theme === 'dark'
+        const dark = !P && document.documentElement.dataset.theme === 'dark'
         mermaidMod.initialize({
           startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral',
           fontFamily: 'Inter Variable, system-ui, sans-serif',
