@@ -54,8 +54,11 @@ export function setupServiceWorker({ onNeedRefresh, onOfflineReady }) {
     onNeedRefresh,
     onOfflineReady,
     onRegisteredSW(_url, reg) {
-      // controlla aggiornamenti ogni ora
-      if (reg) setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000)
+      if (!reg) return
+      // controlla aggiornamenti ogni ora e ogni volta che l'app torna in primo piano
+      const check = () => reg.update().catch(() => {})
+      setInterval(check, 60 * 60 * 1000)
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
     },
   })
   return () => update(true)

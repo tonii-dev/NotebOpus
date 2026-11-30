@@ -62,7 +62,13 @@ export default function App() {
     if (!hydrated) return
     let update = null
     update = setupServiceWorker({
-      onNeedRefresh: () => setUpdateFn(() => () => update?.()),
+      onNeedRefresh: () => {
+        // appena aperta o in libreria: aggiorna da sola (non si perde nulla).
+        // Durante la lettura o la modifica: chiede prima, con il banner.
+        const s = useStore.getState().route.view
+        if (performance.now() < 30000 || s === 'library') update?.()
+        else setUpdateFn(() => () => update?.())
+      },
       onOfflineReady: () => useStore.getState().toast('NotebOpus è pronto per l\'uso offline'),
     })
     onLaunchFiles((files) => handleFiles(files))
